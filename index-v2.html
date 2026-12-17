@@ -123,7 +123,7 @@
   .extrude{position:absolute;left:0;right:0;top:10px;text-align:center;font-size:190px;font-weight:900;font-family:'JetBrains Mono',monospace;color:#eaf9ff;text-shadow:4px 4px 0 #0e7490,8px 8px 0 #0b5c73,12px 12px 0 #083f52,0 0 80px rgba(34,211,238,.55);letter-spacing:4px;z-index:3}
   .orbitDot{position:absolute;width:34px;height:34px;border-radius:50%;background:var(--amber);box-shadow:0 0 40px rgba(245,158,11,.8)}
   /* s6 remotion 2 */
-  .turntable{position:absolute;top:450px;left:0;right:0;height:840px;perspective:1300px}
+  .turntable{position:absolute;top:450px;left:0;right:0;height:840px;perspective:1500px}
   .ttInner{position:absolute;left:50%;top:300px;width:0;height:0;transform-style:preserve-3d}
   .ttCard{position:absolute;width:300px;height:400px;margin-left:-150px;margin-top:-200px;border-radius:30px;border:2px solid #2a3d5a;background:linear-gradient(150deg,#142033,#0a101a);box-shadow:0 30px 70px rgba(0,0,0,.5);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:12px;overflow:hidden}
   .ttCard b{font-size:42px;font-weight:900;color:#fff}
@@ -473,7 +473,7 @@ function renderS2(f) {
   const pe = easeOut(c01(f,8,28));
   const ed = $('s2editor');
   ed.style.opacity = c01(f,8,18);
-  ed.style.transform = `perspective(1400px) translateY(${80*(1-pe)}px) rotateY(${mix(-38,-12,pe) + Math.sin(f/22)*2}deg) rotateX(${mix(22,7,pe)}deg) scale(${mix(.82,1,pe)})`;
+  ed.style.transform = `perspective(1400px) translateY(${80*(1-pe)}px) rotateY(${mix(-38,-12,pe) + Math.sin(f/22)*2}deg) rotateX(${mix(22,7,28)}deg) scale(${mix(.82,1,pe)})`;
   const pType = easeInOut(c01(f,26,92));
   const target = Math.floor(totalChars * pType);
   if (target !== lastTyped) {
@@ -575,11 +575,17 @@ function renderS5(f) {
 const ttInner = $('ttInner');
 document.querySelectorAll('.ttCard').forEach(c => {
   const a = +c.dataset.a;
-  c.style.transform = `rotateY(${a}deg) translateZ(420px)`;
+  c.style.transform = `rotateY(${a}deg) translateZ(480px)`;
 });
 function renderS6(f) {
   show($('s6head'), c01(f,0,22), {y:-30});
-  ttInner.style.transform = `rotateX(${-12 + Math.sin(f/26)*2}deg) rotateY(${f*1.35}deg)`;
+  const base = f*1.35;
+  ttInner.style.transform = `rotateX(${-12 + Math.sin(f/26)*2}deg) rotateY(${base}deg)`;
+  ttInner.querySelectorAll('.ttCard').forEach(c => {
+    const a = +c.dataset.a + base;
+    const cos = Math.cos(a*Math.PI/180);
+    c.style.opacity = cos > 0 ? Math.min(1, cos*2.2) : 0;
+  });
   show($('s6foot'), c01(f,10,20), {y:20});
 }
 
