@@ -69,7 +69,7 @@
   .editor3d .bar{height:72px;background:#111a29;border-bottom:2px solid #1d2a40;display:flex;align-items:center;gap:12px;padding:0 26px}
   .editor3d .bar i{width:18px;height:18px;border-radius:50%;display:block}
   .editor3d .bar .fname{margin-right:auto;direction:ltr;font-family:'JetBrains Mono',monospace;font-size:25px;color:#7f90a8}
-  .code{padding:30px 34px;direction:ltr;text-align:left;font-family:'JetBrains Mono',monospace;font-size:31px;line-height:1.72;color:#dbe6f5;white-space:pre;height:100%}
+  .code{padding:28px 32px;direction:ltr;text-align:left;font-family:'JetBrains Mono',monospace;font-size:26px;line-height:1.85;color:#dbe6f5;white-space:pre;height:100%}
   .code .ln{color:#41526b;user-select:none}
   .code .tag{color:#67e8f9}.code .attr{color:#fbbf24}.code .str{color:#a7f3d0}.code .cm{color:#64748b}
   .cursor{display:inline-block;width:18px;height:36px;background:var(--cyan);vertical-align:middle;margin-left:4px}
@@ -117,19 +117,19 @@
   .wave i{flex:1;background:linear-gradient(var(--amber),rgba(245,158,11,.25));border-radius:5px 5px 0 0;display:block}
   /* s5 hyperframes 2 */
   .glassStage{position:absolute;top:400px;left:70px;right:70px;height:980px;perspective:1200px}
-  .glassCard{position:absolute;width:410px;height:560px;border-radius:34px;background:linear-gradient(150deg,rgba(34,211,238,.22),rgba(139,92,246,.16));border:2px solid rgba(255,255,255,.22);box-shadow:0 40px 90px rgba(0,0,0,.5),inset 0 0 80px rgba(34,211,238,.1);backdrop-filter:blur(6px);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:20px;transform-style:preserve-3d}
+  .glassCard{position:absolute;width:410px;height:560px;border-radius:34px;background:linear-gradient(150deg,rgba(34,211,238,.22),rgba(139,92,246,.16));border:2px solid rgba(255,255,255,.22);box-shadow:0 40px 90px rgba(0,0,0,.5),inset 0 0 80px rgba(34,211,238,.1);backdrop-filter:blur(6px);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:20px;transform-style:preserve-3d;text-align:center;padding:24px}
   .glassCard b{font-size:74px;font-weight:900;font-family:'JetBrains Mono',monospace;color:#fff;text-shadow:0 0 40px rgba(34,211,238,.6)}
-  .glassCard span{font-size:27px;color:#c7d4e6}
-  .extrude{position:absolute;left:0;right:0;top:250px;text-align:center;font-size:190px;font-weight:900;font-family:'JetBrains Mono',monospace;color:#eaf9ff;text-shadow:4px 4px 0 #0e7490,8px 8px 0 #0b5c73,12px 12px 0 #083f52,0 0 80px rgba(34,211,238,.55);letter-spacing:4px;z-index:3}
+  .glassCard span{font-size:27px;color:#c7d4e6;line-height:1.6}
+  .extrude{position:absolute;left:0;right:0;top:10px;text-align:center;font-size:190px;font-weight:900;font-family:'JetBrains Mono',monospace;color:#eaf9ff;text-shadow:4px 4px 0 #0e7490,8px 8px 0 #0b5c73,12px 12px 0 #083f52,0 0 80px rgba(34,211,238,.55);letter-spacing:4px;z-index:3}
   .orbitDot{position:absolute;width:34px;height:34px;border-radius:50%;background:var(--amber);box-shadow:0 0 40px rgba(245,158,11,.8)}
   /* s6 remotion 2 */
   .turntable{position:absolute;top:450px;left:0;right:0;height:840px;perspective:1300px}
-  .ttInner{position:absolute;left:50%;top:220px;width:0;height:0;transform-style:preserve-3d}
-  .ttCard{position:absolute;width:420px;height:520px;margin-left:-210px;margin-top:-260px;border-radius:30px;border:2px solid #2a3d5a;background:linear-gradient(150deg,#142033,#0a101a);box-shadow:0 30px 70px rgba(0,0,0,.5);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:14px;overflow:hidden}
-  .ttCard b{font-size:60px;font-weight:900;color:#fff}
-  .ttCard span{font-size:26px;color:#9fb2cb}
+  .ttInner{position:absolute;left:50%;top:300px;width:0;height:0;transform-style:preserve-3d}
+  .ttCard{position:absolute;width:300px;height:400px;margin-left:-150px;margin-top:-200px;border-radius:30px;border:2px solid #2a3d5a;background:linear-gradient(150deg,#142033,#0a101a);box-shadow:0 30px 70px rgba(0,0,0,.5);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:12px;overflow:hidden}
+  .ttCard b{font-size:42px;font-weight:900;color:#fff}
+  .ttCard span{font-size:22px;color:#9fb2cb}
   .ttCard .stripe{position:absolute;top:0;left:0;right:0;height:14px}
-  .ttBase{position:absolute;left:50%;top:760px;width:760px;height:150px;margin-left:-380px;border-radius:50%;background:radial-gradient(ellipse at center,rgba(34,211,238,.35),rgba(34,211,238,0) 70%);filter:blur(6px)}
+  .ttBase{position:absolute;left:50%;top:470px;width:760px;height:130px;margin-left:-380px;border-radius:50%;background:radial-gradient(ellipse at center,rgba(34,211,238,.35),rgba(34,211,238,0) 70%);filter:blur(6px)}
   .ttFoot{position:absolute;top:1500px;left:0;right:0;text-align:center;font-size:36px;color:#93a4bb}
   /* s7 result */
   .poster3d{position:absolute;top:280px;left:180px;right:180px;height:1080px;transform-style:preserve-3d}
@@ -207,7 +207,7 @@
       <div class="bar"><i style="background:#ff5f57"></i><i style="background:#febc2e"></i><i style="background:#28c840"></i><span class="fname">freebuff-demo.html</span></div>
       <div class="code" id="codeArea"></div>
     </div>
-    <div class="chip3d" id="s2chip1" style="right:55px;top:305px;color:var(--cyan)">HTML</div>
+    <div class="chip3d" id="s2chip1" style="right:55px;top:340px;color:var(--cyan)">HTML</div>
     <div class="chip3d" id="s2chip2" style="left:50px;top:1065px;color:var(--amber)">GSAP</div>
     <div class="chip3d" id="s2chip3" style="right:70px;top:1100px;color:#c4b5fd">React</div>
     <div class="proofFoot" id="s2foot">إطار بإطار · نفس النتيجة كل مرة</div>
@@ -290,10 +290,10 @@
     </div>
     <div class="glassStage">
       <div class="extrude" id="s5extrude">3D</div>
-      <div class="glassCard" id="s5g1" style="left:45px;top:400px">
+      <div class="glassCard" id="s5g1" style="left:45px;top:350px">
         <b>CSS 3D</b><span>أبعاد وعمق داخل المتصفح</span>
       </div>
-      <div class="glassCard" id="s5g2" style="right:45px;top:470px">
+      <div class="glassCard" id="s5g2" style="right:45px;top:420px">
         <b>GSAP</b><span>حركة سلسة لكل إطار</span>
       </div>
       <div class="orbitDot" id="s5dot" style="left:50%;top:170px"></div>
@@ -315,10 +315,11 @@
       <div class="ttBase"></div>
       <div class="ttInner" id="ttInner">
         <div class="ttCard" data-a="0"><div class="stripe" style="background:#22d3ee"></div><b>Hook</b><span>3 ثواني تخطف العين</span></div>
-        <div class="ttCard" data-a="72"><div class="stripe" style="background:#38bdf8"></div><b>HyperFrames</b><span>مشاهد HTML</span></div>
-        <div class="ttCard" data-a="144"><div class="stripe" style="background:#f59e0b"></div><b>Remotion</b><span>تركيب وموسيقى</span></div>
-        <div class="ttCard" data-a="216"><div class="stripe" style="background:#8b5cf6"></div><b>3D</b><span>عمق واحترافية</span></div>
-        <div class="ttCard" data-a="288"><div class="stripe" style="background:#34d399"></div><b>MP4</b><span>جاهز للنشر</span></div>
+        <div class="ttCard" data-a="60"><div class="stripe" style="background:#38bdf8"></div><b>HyperFrames</b><span>مشاهد HTML</span></div>
+        <div class="ttCard" data-a="120"><div class="stripe" style="background:#f59e0b"></div><b>Remotion</b><span>تركيب وموسيقى</span></div>
+        <div class="ttCard" data-a="180"><div class="stripe" style="background:#8b5cf6"></div><b>3D</b><span>عمق واحترافية</span></div>
+        <div class="ttCard" data-a="240"><div class="stripe" style="background:#34d399"></div><b>MP4</b><span>جاهز للنشر</span></div>
+        <div class="ttCard" data-a="300"><div class="stripe" style="background:#f472b6"></div><b>Transitions</b><span>انتقالات سلسة</span></div>
       </div>
     </div>
     <div class="toolFoot" id="s6foot">Remotion · مشهد 4 من 2</div>
@@ -574,7 +575,7 @@ function renderS5(f) {
 const ttInner = $('ttInner');
 document.querySelectorAll('.ttCard').forEach(c => {
   const a = +c.dataset.a;
-  c.style.transform = `rotateY(${a}deg) translateZ(360px)`;
+  c.style.transform = `rotateY(${a}deg) translateZ(420px)`;
 });
 function renderS6(f) {
   show($('s6head'), c01(f,0,22), {y:-30});
