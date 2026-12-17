@@ -1,0 +1,668 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>معاينة الفيديو إطار بإطار</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Noto+Kufi+Arabic:wght@400;700;900&family=Noto+Sans+Arabic:wght@400;700&family=JetBrains+Mono:wght@400;700&display=swap" rel="stylesheet">
+<style>
+  :root{
+    --bg:#07090f; --ink:#f5f7fb; --muted:#9aa3b2;
+    --cyan:#22d3ee; --amber:#f59e0b; --violet:#8b5cf6;
+  }
+  *{box-sizing:border-box; margin:0; padding:0;}
+  html,body{height:100%;}
+  body{
+    background:#05070c; color:var(--ink);
+    font-family:'Noto Sans Arabic',system-ui,sans-serif;
+    display:flex; flex-direction:column; overflow:hidden;
+  }
+  #ui{
+    display:flex; flex-direction:column; gap:8px;
+    padding:10px 12px; background:#0b0f17; border-bottom:1px solid #1d2635; z-index:10;
+  }
+  #ui .row{display:flex; align-items:center; gap:8px; flex-wrap:wrap;}
+  #ui .title{font-family:'Noto Kufi Arabic',sans-serif; font-weight:700; font-size:15px;}
+  #sceneChips{display:flex; gap:6px; flex-wrap:wrap;}
+  .chip{
+    border:1px solid #263248; background:#0f1622; color:#b8c2d3;
+    border-radius:999px; padding:4px 10px; font-size:12px; cursor:pointer; font-family:inherit;
+  }
+  .chip.active{border-color:var(--cyan); color:#06121a; background:var(--cyan); font-weight:700;}
+  button.ctrl{
+    border:1px solid #2a3850; background:#111a28; color:#e6edf7;
+    border-radius:10px; padding:6px 12px; font-size:14px; cursor:pointer; font-family:inherit;
+  }
+  button.ctrl:hover{background:#182436;}
+  button.ctrl.primary{background:var(--cyan); color:#04141b; border-color:var(--cyan); font-weight:700; min-width:64px;}
+  input[type=range]{flex:1; min-width:120px; accent-color:var(--cyan);}
+  #readout{font-family:'JetBrains Mono',monospace; font-size:12px; color:#9fb0c8; direction:ltr; white-space:nowrap;}
+  #viewport{flex:1; min-height:0; display:flex; align-items:center; justify-content:center; overflow:hidden; padding:8px;}
+  #stageWrap{position:relative;}
+  #stageWrap{direction:ltr;}
+  #stage{position:absolute; left:0; top:0; 
+    width:1080px; height:1920px; position:relative; overflow:hidden;
+    background:var(--bg); border-radius:18px;
+    transform-origin:top left;
+    box-shadow:0 30px 80px rgba(0,0,0,.6);
+  }
+  .scene{position:absolute; inset:0; opacity:0; will-change:opacity;}
+  .glow{position:absolute; border-radius:50%; filter:blur(90px); opacity:.5; pointer-events:none;}
+  .grid{
+    position:absolute; inset:0;
+    background-image:linear-gradient(rgba(255,255,255,.045) 1px, transparent 1px),
+                     linear-gradient(90deg, rgba(255,255,255,.045) 1px, transparent 1px);
+    background-size:90px 90px;
+    mask-image:radial-gradient(circle at 50% 45%, rgba(0,0,0,.9), transparent 75%);
+  }
+  .kufi{font-family:'Noto Kufi Arabic',sans-serif;}
+  .mono{font-family:'JetBrains Mono',monospace; direction:ltr;}
+  .center{position:absolute; left:0; right:0; text-align:center; display:flex; flex-direction:column; align-items:center;}
+  .vidLabel{
+    position:absolute; top:70px; right:70px; display:flex; align-items:center; gap:14px;
+    color:#cfd8e6; font-size:30px; font-weight:700;
+  }
+  .vidLabel .dot{width:16px; height:16px; border-radius:50%; background:var(--cyan); box-shadow:0 0 20px var(--cyan);}
+  #s1 .line1{top:560px; font-size:92px; font-weight:900; letter-spacing:-1px;}
+  #s1 .line2{top:720px; font-size:190px; font-weight:900; color:var(--amber); text-shadow:0 0 60px rgba(245,158,11,.45); line-height:1.1;}
+  #s1 .sub{top:1030px; font-size:40px; color:#aeb9c9;}
+  #s1 .codeTag{
+    top:1220px; direction:ltr; font-size:34px; color:var(--cyan);
+    border:2px solid rgba(34,211,238,.4); border-radius:18px; padding:16px 34px;
+    background:rgba(34,211,238,.07);
+  }
+  #s2 .head{top:150px; font-size:64px; font-weight:900;}
+  #s2 .head span{color:var(--cyan);}
+  .editor{
+    position:absolute; top:380px; right:90px; left:90px; height:780px;
+    background:#0d131e; border:2px solid #22314a; border-radius:28px; overflow:hidden;
+    box-shadow:0 30px 70px rgba(0,0,0,.5);
+  }
+  .editor .bar{height:76px; background:#111a29; border-bottom:2px solid #1d2a40; display:flex; align-items:center; gap:12px; padding:0 26px;}
+  .editor .bar i{width:18px; height:18px; border-radius:50%; display:block;}
+  .editor .bar .fname{margin-right:auto; direction:ltr; font-family:'JetBrains Mono',monospace; font-size:26px; color:#7f90a8;}
+  .code{
+    padding:34px 34px; direction:ltr; text-align:left; font-family:'JetBrains Mono',monospace;
+    font-size:32px; line-height:1.75; color:#dbe6f5; white-space:pre; position:relative; height:100%;
+  }
+  .code .ln{color:#41526b; user-select:none;}
+  .code .tag{color:#67e8f9;} .code .attr{color:#fbbf24;} .code .str{color:#a7f3d0;} .code .kw{color:#c4b5fd;} .code .cm{color:#64748b;}
+  .cursor{display:inline-block; width:18px; height:38px; background:var(--cyan); vertical-align:middle; margin-left:4px;}
+  .previewCard{
+    position:absolute; top:1070px; left:130px; width:560px; height:430px;
+    background:linear-gradient(145deg,#111a2b,#0a101a); border:2px solid #263650; border-radius:28px;
+    overflow:hidden; box-shadow:0 30px 70px rgba(0,0,0,.5);
+  }
+  .previewCard .pbar{height:54px; border-bottom:2px solid #1f2d43; display:flex; align-items:center; padding:0 22px; gap:10px; color:#8ea2bd; font-size:22px;}
+  .previewCard .pbar b{width:12px; height:12px; border-radius:50%; background:#34d399; box-shadow:0 0 14px #34d399;}
+  .orb{
+    position:absolute; width:190px; height:190px; border-radius:50%; top:170px; left:50%; margin-left:-95px;
+    background:conic-gradient(from 0deg, var(--cyan), var(--violet), var(--amber), var(--cyan));
+    filter:blur(1px); box-shadow:0 0 70px rgba(34,211,238,.45);
+  }
+  .orbRing{position:absolute; width:270px; height:270px; border-radius:50%; top:130px; left:50%; margin-left:-135px; border:3px dashed rgba(255,255,255,.25);}
+  .badgeSide{
+    position:absolute; top:1120px; right:100px; width:280px; padding:26px;
+    background:rgba(34,211,238,.08); border:2px solid rgba(34,211,238,.35); border-radius:24px;
+    text-align:center; font-size:34px; font-weight:700; color:var(--cyan);
+  }
+  .badgeSide small{display:block; font-size:26px; color:#9fb4c9; font-weight:400; margin-top:8px;}
+  #s3 .head{top:140px; font-size:72px; font-weight:900;}
+  .flowCard{
+    position:absolute; right:140px; left:140px; height:250px; border-radius:34px;
+    background:#0f1725; border:2px solid #26364f;
+    display:flex; align-items:center; justify-content:space-between; padding:0 54px;
+    box-shadow:0 20px 60px rgba(0,0,0,.45);
+  }
+  .flowCard .big{font-size:58px; font-weight:900;}
+  .flowCard .sub{font-size:30px; color:#93a4bb; margin-top:6px;}
+  .flowCard .num{
+    width:92px; height:92px; border-radius:28px; display:flex; align-items:center; justify-content:center;
+    font-size:46px; font-weight:900; background:rgba(34,211,238,.12); color:var(--cyan); border:2px solid rgba(34,211,238,.35);
+  }
+  .flowArrow{
+    position:absolute; right:50%; transform:translateX(50%); width:6px; height:78px; border-radius:6px;
+    background:linear-gradient(var(--cyan), var(--amber)); opacity:.8;
+  }
+  .flowArrow::after{
+    content:""; position:absolute; bottom:-2px; left:50%; transform:translateX(-50%);
+    border:16px solid transparent; border-top-color:var(--amber); border-bottom:0;
+  }
+  .toolHead{position:absolute; top:150px; left:0; right:0; text-align:center;}
+  .toolHead .name{font-size:84px; font-weight:900; display:inline-block; padding:10px 44px; border-radius:24px;}
+  .toolHead .desc{font-size:36px; color:#a9b6c9; margin-top:18px;}
+  .browser{
+    position:absolute; top:430px; right:80px; left:80px; height:820px;
+    background:#0c121d; border:2px solid #233350; border-radius:30px; overflow:hidden;
+    box-shadow:0 30px 80px rgba(0,0,0,.5);
+  }
+  .browser .bar{height:78px; background:#111a29; border-bottom:2px solid #1f2d44; display:flex; align-items:center; padding:0 28px; gap:14px;}
+  .browser .bar i{width:18px; height:18px; border-radius:50%; background:#33445f;}
+  .browser .url{margin-right:16px; flex:1; height:44px; border-radius:12px; background:#0b121e; display:flex; align-items:center; padding:0 18px; font-family:'JetBrains Mono',monospace; font-size:24px; color:#7f93ad; direction:ltr;}
+  .sceneBox{position:absolute; inset:78px 0 0 0; overflow:hidden;}
+  .hfOrb{position:absolute; top:210px; left:50%; width:300px; height:300px; margin-left:-150px; border-radius:50%; background:radial-gradient(circle at 35% 30%, #67e8f9, #2563eb 55%, #7c3aed); box-shadow:0 0 90px rgba(34,211,238,.5);}
+  .hfRing{position:absolute; top:170px; left:50%; width:380px; height:380px; margin-left:-190px; border-radius:50%; border:4px solid rgba(245,158,11,.65);}
+  .hfSq{position:absolute; width:90px; height:90px; border-radius:22px; background:var(--amber); box-shadow:0 0 40px rgba(245,158,11,.5);}
+  .hfTitle{position:absolute; bottom:80px; left:0; right:0; text-align:center; font-size:60px; font-weight:900;}
+  .hfTitle span{color:var(--cyan);}
+  .exportWrap{position:absolute; top:1300px; right:120px; left:120px;}
+  .exportWrap .lbl{display:flex; justify-content:space-between; font-size:34px; color:#c8d3e4; margin-bottom:18px;}
+  .exportTrack{height:44px; border-radius:22px; background:#111a28; border:2px solid #24344e; overflow:hidden;}
+  .exportFill{height:100%; width:0%; border-radius:20px; background:linear-gradient(90deg,var(--cyan),var(--violet));}
+  .mp4Chip{
+    position:absolute; top:1460px; left:50%; transform:translateX(-50%);
+    background:rgba(52,211,153,.12); border:2px solid rgba(52,211,153,.55); color:#6ee7b7;
+    font-size:42px; font-weight:900; padding:18px 46px; border-radius:20px; opacity:0;
+  }
+  .compBox{
+    position:absolute; top:420px; right:90px; left:90px; height:360px; border-radius:28px;
+    background:linear-gradient(140deg,#141d2e,#0b111c); border:2px solid #26364f; overflow:hidden;
+    box-shadow:0 25px 70px rgba(0,0,0,.45);
+  }
+  .compBox .tagTl{position:absolute; top:24px; left:26px; font-size:24px; color:#8ea3bd; border:1px solid #2a3a54; border-radius:999px; padding:4px 14px;}
+  .compBox .bigT{position:absolute; inset:0; display:flex; align-items:center; justify-content:center; font-size:74px; font-weight:900;}
+  .compBox .bigT span{color:var(--amber);}
+  .timeline{
+    position:absolute; top:840px; right:90px; left:90px; height:640px; border-radius:28px;
+    background:#0d1420; border:2px solid #22324b; overflow:hidden; padding:34px;
+  }
+  .timeline .tlHead{display:flex; justify-content:space-between; align-items:center; font-size:30px; color:#9fb0c8; margin-bottom:24px;}
+  .track{position:relative; height:96px; margin-bottom:26px; border-radius:16px; background:#0a111c; border:1px solid #1c2a40; overflow:hidden;}
+  .clip{
+    position:absolute; top:10px; height:74px; border-radius:12px; display:flex; align-items:center; justify-content:center;
+    font-size:28px; font-weight:700; color:#06121a; white-space:nowrap;
+  }
+  .clip.c1{background:linear-gradient(90deg,#22d3ee,#38bdf8);}
+  .clip.c2{background:linear-gradient(90deg,#f59e0b,#fbbf24);}
+  .clip.c3{background:linear-gradient(90deg,#8b5cf6,#a78bfa); color:#fff;}
+  .clip.c4{background:linear-gradient(90deg,#34d399,#6ee7b7);}
+  .playhead{position:absolute; top:20px; bottom:20px; width:4px; background:#fff; box-shadow:0 0 18px #fff; border-radius:4px;}
+  .wave{position:absolute; bottom:26px; left:34px; right:34px; height:120px; display:flex; align-items:flex-end; gap:8px;}
+  .wave i{flex:1; background:linear-gradient(var(--amber),rgba(245,158,11,.25)); border-radius:6px 6px 0 0; display:block;}
+  .poster{
+    position:absolute; top:230px; right:70px; left:70px; height:1180px; border-radius:40px; overflow:hidden;
+    background:linear-gradient(150deg,#0ea5e9 0%,#1d4ed8 38%,#4c1d95 70%,#f59e0b 120%);
+    box-shadow:0 40px 100px rgba(14,165,233,.35);
+  }
+  .poster .pattern{position:absolute; inset:0; background-image:radial-gradient(rgba(255,255,255,.25) 2px, transparent 2px); background-size:44px 44px; opacity:.35;}
+  .poster .pTitle{position:absolute; top:170px; left:0; right:0; text-align:center; font-size:104px; font-weight:900; line-height:1.25; text-shadow:0 14px 40px rgba(0,0,0,.35);}
+  .poster .pTitle span{display:block; color:#fde68a; font-size:120px;}
+  .poster .pSub{position:absolute; bottom:150px; left:0; right:0; text-align:center; font-size:42px; color:rgba(255,255,255,.9);}
+  .poster .shape{position:absolute; border-radius:24px; background:rgba(255,255,255,.18); border:2px solid rgba(255,255,255,.35);}
+  .stampWrap{position:absolute; top:1180px; left:0; right:0; display:flex; justify-content:center;}
+  .stamp{
+    border:6px solid var(--amber); color:var(--amber); font-size:62px; font-weight:900;
+    padding:22px 54px; border-radius:24px; transform:rotate(-4deg); background:rgba(7,9,15,.85);
+    box-shadow:0 0 50px rgba(245,158,11,.35);
+  }
+  #s7 .follow{top:400px; font-size:170px; font-weight:900;}
+  #s7 .follow span{color:var(--amber);}
+  #s7 .btnWrap{top:700px;}
+  .followBtn{
+    display:flex; align-items:center; gap:24px; background:linear-gradient(90deg,#22d3ee,#38bdf8);
+    color:#04141b; font-size:58px; font-weight:900; padding:30px 80px; border-radius:999px;
+    box-shadow:0 20px 70px rgba(34,211,238,.45);
+  }
+  #s7 .sub{top:980px; font-size:50px; color:#c2ccdb;}
+  #s7 .hash{top:1090px; font-size:40px; color:var(--cyan);}
+  .brandMark{position:absolute; bottom:120px; left:80px; display:flex; align-items:center; gap:16px; font-family:'Noto Kufi Arabic',sans-serif; font-weight:700; font-size:30px; color:#8e9bb0;}
+  .brandMark b{width:44px; height:44px; border-radius:14px; background:linear-gradient(135deg,var(--cyan),var(--amber)); display:block;}
+</style>
+</head>
+<body>
+<div id="ui">
+  <div class="row">
+    <span class="title">معاينة الفيديو إطار بإطار · 45 ثانية / 1350 إطار</span>
+    <span style="flex:1"></span>
+    <span id="readout">frame 0 · 00:00.00</span>
+  </div>
+  <div class="row" id="sceneChips"></div>
+  <div class="row">
+    <button class="ctrl primary" id="playBtn">▶ تشغيل</button>
+    <button class="ctrl" id="prevBtn" title="الإطار السابق">◀ إطار</button>
+    <button class="ctrl" id="nextBtn" title="الإطار التالي">إطار ▶</button>
+    <input type="range" id="slider" min="0" max="1349" value="0" step="1">
+    <button class="ctrl" id="speedBtn" title="السرعة">سرعة 1x</button>
+    <button class="ctrl" id="prevScene">المشهد السابق</button>
+    <button class="ctrl" id="nextScene">المشهد التالي</button>
+  </div>
+</div>
+<div id="viewport"><div id="stageWrap"><div id="stage">
+
+  <section class="scene" id="s1">
+    <div class="grid"></div>
+    <div class="glow" style="width:700px;height:700px;background:#22d3ee;top:-160px;right:-220px;"></div>
+    <div class="glow" style="width:620px;height:620px;background:#f59e0b;bottom:-140px;left:-180px;opacity:.35;"></div>
+    <div class="vidLabel"><span class="dot"></span><span>Motion Graphics</span></div>
+    <div class="center kufi line1" id="s1l1">Motion Graphics</div>
+    <div class="center kufi line2" id="s1l2">بالكود؟</div>
+    <div class="center sub" id="s1sub">فيديو كامل بهذه الطريقة</div>
+    <div class="center mono codeTag" id="s1tag">&lt;/&gt; HTML · React · Video</div>
+  </section>
+
+  <section class="scene" id="s2">
+    <div class="grid"></div>
+    <div class="glow" style="width:600px;height:600px;background:#8b5cf6;top:200px;left:-220px;opacity:.35;"></div>
+    <div class="vidLabel"><span class="dot"></span><span>الإثبات</span></div>
+    <div class="center kufi head" id="s2head">هذا الفيديو <span>مصنوع بالكود</span></div>
+    <div class="editor" id="s2editor">
+      <div class="bar"><i style="background:#ff5f57"></i><i style="background:#febc2e"></i><i style="background:#28c840"></i><span class="fname">freebuff-demo.html</span></div>
+      <div class="code" id="codeArea"></div>
+    </div>
+    <div class="previewCard" id="s2prev">
+      <div class="pbar"><b></b><span>Live Preview</span></div>
+      <div class="orbRing" id="s2ring"></div>
+      <div class="orb" id="s2orb"></div>
+    </div>
+    <div class="badgeSide" id="s2badge">إطار بإطار<small>نفس النتيجة كل مرة</small></div>
+  </section>
+
+  <section class="scene" id="s3">
+    <div class="grid"></div>
+    <div class="glow" style="width:650px;height:650px;background:#22d3ee;top:-180px;left:-200px;opacity:.3;"></div>
+    <div class="vidLabel"><span class="dot"></span><span>الفكرة</span></div>
+    <div class="center kufi head" id="s3head">ثلاث خطوات فقط</div>
+    <div class="flowCard" id="s3c1" style="top:430px;">
+      <div><div class="big kufi">HTML / React</div><div class="sub">أنت تكتب التصميم</div></div>
+      <div class="num mono">01</div>
+    </div>
+    <div class="flowArrow" id="s3a1" style="top:700px;"></div>
+    <div class="flowCard" id="s3c2" style="top:800px;">
+      <div><div class="big kufi">Motion</div><div class="sub">الحركة تتدخل عبر الكود</div></div>
+      <div class="num mono" style="color:var(--amber);background:rgba(245,158,11,.12);border-color:rgba(245,158,11,.4);">02</div>
+    </div>
+    <div class="flowArrow" id="s3a2" style="top:1070px;"></div>
+    <div class="flowCard" id="s3c3" style="top:1170px;">
+      <div><div class="big kufi">MP4</div><div class="sub">فيديو جاهز للنشر</div></div>
+      <div class="num mono" style="color:#6ee7b7;background:rgba(52,211,153,.12);border-color:rgba(52,211,153,.4);">03</div>
+    </div>
+  </section>
+
+  <section class="scene" id="s4">
+    <div class="grid"></div>
+    <div class="glow" style="width:620px;height:620px;background:#22d3ee;top:120px;right:-200px;opacity:.35;"></div>
+    <div class="toolHead" id="s4head">
+      <div class="name kufi" style="color:var(--cyan);background:rgba(34,211,238,.1);border:2px solid rgba(34,211,238,.35);">HyperFrames</div>
+      <div class="desc">مشاهد HTML وGSAP تتحول إلى فيديو</div>
+    </div>
+    <div class="browser" id="s4browser">
+      <div class="bar"><i></i><i></i><i></i><span class="url">hyperframes://freebuff-demo</span></div>
+      <div class="sceneBox">
+        <div class="hfRing" id="s4ring"></div>
+        <div class="hfOrb" id="s4orb"></div>
+        <div class="hfSq" id="s4sq1" style="background:#22d3ee;box-shadow:0 0 40px rgba(34,211,238,.55);"></div>
+        <div class="hfSq" id="s4sq2"></div>
+        <div class="hfSq" id="s4sq3" style="background:#a78bfa;box-shadow:0 0 40px rgba(167,139,250,.55);"></div>
+        <div class="hfTitle kufi">HTML + <span>GSAP</span></div>
+      </div>
+    </div>
+    <div class="exportWrap" id="s4export">
+      <div class="lbl"><span>تصدير الفيديو</span><span id="s4pctAcc" class="mono">0%</span></div>
+      <div class="exportTrack"><div class="exportFill" id="s4fill"></div></div>
+    </div>
+    <div class="mp4Chip kufi" id="s4chip">MP4 ✓ جاهز</div>
+  </section>
+
+  <section class="scene" id="s5">
+    <div class="grid"></div>
+    <div class="glow" style="width:620px;height:620px;background:#f59e0b;bottom:-160px;left:-200px;opacity:.3;"></div>
+    <div class="toolHead" id="s5head">
+      <div class="name kufi" style="color:var(--amber);background:rgba(245,158,11,.1);border:2px solid rgba(245,158,11,.4);">Remotion</div>
+      <div class="desc">مشاهد React، انتقالات وموسيقى في فيلم واحد</div>
+    </div>
+    <div class="compBox" id="s5comp">
+      <span class="tagTl mono">Composition · 30fps</span>
+      <div class="bigT kufi" id="s5big">Motion <span>بالكود</span></div>
+    </div>
+    <div class="timeline" id="s5tl">
+      <div class="tlHead"><span>Timeline</span><span class="mono" id="s5time">00:00:00</span></div>
+      <div class="track"><div class="clip c1" id="clip1" style="right:180px;width:420px;">مشهد HyperFrames</div></div>
+      <div class="track"><div class="clip c2" id="clip2" style="right:60px;width:380px;">انتقال</div><div class="clip c4" id="clip4" style="right:460px;width:300px;">مشهد React</div></div>
+      <div class="track"><div class="clip c3" id="clip3" style="right:100px;width:500px;">خاتمة + موسيقى</div></div>
+      <div class="wave" id="wave"></div>
+      <div class="playhead" id="playhead" style="right:40px;"></div>
+    </div>
+  </section>
+
+  <section class="scene" id="s6">
+    <div class="grid"></div>
+    <div class="glow" style="width:700px;height:700px;background:#0ea5e9;top:100px;right:-200px;opacity:.35;"></div>
+    <div class="vidLabel"><span class="dot" style="background:var(--amber);box-shadow:0 0 20px var(--amber);"></span><span>النتيجة</span></div>
+    <div class="poster" id="s6poster">
+      <div class="pattern"></div>
+      <div class="shape" id="s6sh1" style="width:130px;height:130px;top:70px;right:70px;"></div>
+      <div class="shape" id="s6sh2" style="width:90px;height:90px;bottom:80px;left:70px;border-radius:50%;"></div>
+      <div class="shape" id="s6sh3" style="width:60px;height:60px;top:430px;left:110px;"></div>
+      <div class="pTitle kufi">Motion Graphics<span>بالكود</span></div>
+      <div class="pSub">نفس الجودة، طريقة جديدة</div>
+    </div>
+    <div class="stampWrap"><div class="stamp kufi" id="s6stamp">بدون After Effects</div></div>
+  </section>
+
+  <section class="scene" id="s7">
+    <div class="grid"></div>
+    <div class="glow" style="width:720px;height:720px;background:#22d3ee;top:-160px;left:-220px;opacity:.35;"></div>
+    <div class="glow" style="width:620px;height:620px;background:#f59e0b;bottom:-160px;right:-200px;opacity:.3;"></div>
+    <div class="center kufi follow" id="s7follow"><span>تابعني</span></div>
+    <div class="center btnWrap" id="s7btn"><div class="followBtn kufi">+ متابعة</div></div>
+    <div class="center sub" id="s7sub">لتتعلم Motion Graphics بالكود من الصفر</div>
+    <div class="center hash mono" id="s7hash">#MotionGraphics #HyperFrames #Remotion</div>
+    <div class="brandMark"><b></b><span>Motion بالكود</span></div>
+  </section>
+
+</div></div></div>
+
+<script>
+const FPS = 30, TOTAL = 1350;
+const stage = document.getElementById('stage');
+const slider = document.getElementById('slider');
+const readout = document.getElementById('readout');
+const playBtn = document.getElementById('playBtn');
+const speedBtn = document.getElementById('speedBtn');
+
+const clamp = (v, a=0, b=1) => Math.max(a, Math.min(b, v));
+const c01 = (f, start, dur) => clamp((f - start) / dur);
+const easeOut = t => 1 - Math.pow(1 - t, 3);
+const easeInOut = t => t < .5 ? 4*t*t*t : 1 - Math.pow(-2*t+2, 3)/2;
+const easeBack = t => { const c1=1.70158, c3=c1+1; return 1 + c3*Math.pow(t-1,3) + c1*Math.pow(t-1,2); };
+const mix = (a,b,t) => a + (b-a)*t;
+const $ = id => document.getElementById(id);
+
+function show(el, p, {y=40, x=0, scale=1, blur=0} = {}) {
+  const e = easeOut(p);
+  el.style.opacity = p;
+  el.style.transform = `translate(${x*(1-e)}px, ${y*(1-e)}px) scale(${mix(scale,1,e)})`;
+  el.style.filter = blur ? `blur(${blur*(1-e)}px)` : '';
+}
+function pop(el, p) {
+  const e = easeBack(clamp(p));
+  el.style.opacity = clamp(p*3);
+  el.style.transform = `scale(${mix(.55,1,e)})`;
+}
+
+const scenes = [
+  {id:'s1', start:0,    label:'الخطاف'},
+  {id:'s2', start:120,  label:'الإثبات'},
+  {id:'s3', start:270,  label:'الفكرة'},
+  {id:'s4', start:450,  label:'HyperFrames'},
+  {id:'s5', start:690,  label:'Remotion'},
+  {id:'s6', start:930,  label:'النتيجة'},
+  {id:'s7', start:1140, label:'الخاتمة'},
+];
+const sceneEls = {};
+scenes.forEach((s,i) => {
+  const end = i+1 < scenes.length ? scenes[i+1].start : TOTAL;
+  sceneEls[s.id] = {el:$(s.id), start:s.start, end};
+});
+
+const chipsWrap = document.getElementById('sceneChips');
+scenes.forEach((s,i) => {
+  const b = document.createElement('button');
+  b.className = 'chip'; b.textContent = `${i+1}. ${s.label}`;
+  b.onclick = () => { setPlaying(false); seek(s.start); };
+  b.dataset.scene = s.id;
+  chipsWrap.appendChild(b);
+});
+
+function renderS1(f) {
+  show(document.querySelector('#s1 .vidLabel'), c01(f, 0, 20), {y:-20});
+  const p1 = c01(f, 4, 30);
+  const l1 = $('s1l1');
+  const e1 = easeOut(p1);
+  l1.style.opacity = p1;
+  l1.style.transform = `translateY(${70*(1-e1)}px) scale(${mix(.9,1,e1)})`;
+  const p2 = c01(f, 46, 26);
+  pop($('s1l2'), p2);
+  show($('s1sub'), c01(f, 78, 22), {y:30});
+  show($('s1tag'), c01(f, 92, 22), {y:24});
+}
+
+const codeLines = [
+  '<!-- scene: hook -->',
+  '<section class="scene" data-start="0">',
+  '  <h1 class="glow">Motion Graphics</h1>',
+  '  <span class="amber">بالكود؟</span>',
+  '  <div class="orb" data-duration="2s"></div>',
+  '</section>',
+];
+const codeArea = $('codeArea');
+const totalChars = codeLines.reduce((a,l)=>a+l.length+1,0);
+let lastTyped = -1;
+function renderS2(f) {
+  show($('s2head'), c01(f, 0, 24), {y:-30});
+  show($('s2editor'), c01(f, 8, 30), {y:50, scale:.96});
+  show($('s2prev'), c01(f, 34, 28), {y:60, scale:.94});
+  show($('s2badge'), c01(f, 56, 24), {x:-40, y:0});
+  const pType = easeInOut(c01(f, 26, 104));
+  const target = Math.floor(totalChars * pType);
+  if (target !== lastTyped) {
+    lastTyped = target;
+    let remain = target, html = '';
+    codeLines.forEach((line, idx) => {
+      if (remain <= 0) return;
+      const take = Math.min(remain, line.length);
+      const shown = line.slice(0, take);
+      let esc = shown.replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;');
+      esc = esc
+        .replace(/(&lt;!--.*?--&gt;)/g, '<span class="cm">$1</span>')
+        .replace(/(&lt;\/?)([a-zA-Z0-9]+)/g, '<span class="ln">$1</span><span class="tag">$2</span>')
+        .replace(/([a-zA-Z-]+)=(&quot;)/g, '<span class="attr">$1</span>=$2')
+        .replace(/(&quot;)(.*?)(&quot;)/g, '$1<span class="str">$2</span>$3');
+      html += `<span class="ln">${String(idx+1).padStart(2,'0')}</span>  ${esc}\n`;
+      remain -= line.length + 1;
+    });
+    codeArea.innerHTML = html + '<span class="cursor"></span>';
+  }
+  const t = c01(f, 60, 150);
+  const orb = $('s2orb');
+  orb.style.transform = `rotate(${t*300}deg) scale(${1 + .1*Math.sin(t*Math.PI*6)})`;
+  orb.style.borderRadius = `${50 + 8*Math.sin(t*Math.PI*4)}%`;
+  $('s2ring').style.transform = `rotate(${-t*160}deg) scale(${.92 + .08*easeOut(clamp(c01(f,70,40)))})`;
+  $('s2ring').style.opacity = c01(f,70,30);
+}
+
+function renderS3(f) {
+  show($('s3head'), c01(f, 0, 24), {y:-30});
+  show($('s3c1'), c01(f, 14, 26), {x:80, y:0, scale:.94});
+  const pa1 = c01(f, 42, 18);
+  const a1 = $('s3a1'); a1.style.opacity = pa1; a1.style.transform = `translateX(50%) scaleY(${easeOut(pa1)})`; a1.style.transformOrigin = 'top';
+  show($('s3c2'), c01(f, 56, 26), {x:-80, y:0, scale:.94});
+  const pa2 = c01(f, 84, 18);
+  const a2 = $('s3a2'); a2.style.opacity = pa2; a2.style.transform = `translateX(50%) scaleY(${easeOut(pa2)})`; a2.style.transformOrigin = 'top';
+  show($('s3c3'), c01(f, 98, 26), {x:80, y:0, scale:.94});
+  const float = Math.sin(f/16)*6;
+  $('s3c1').style.marginTop = `${float}px`;
+  $('s3c2').style.marginTop = `${-float}px`;
+  $('s3c3').style.marginTop = `${float}px`;
+}
+
+function renderS4(f) {
+  show($('s4head'), c01(f, 0, 24), {y:-30});
+  show($('s4browser'), c01(f, 10, 30), {y:60, scale:.95});
+  const t = c01(f, 20, 190);
+  $('s4orb').style.transform = `translateY(${Math.sin(t*Math.PI*4)*22}px) scale(${1 + .08*Math.sin(t*Math.PI*6)})`;
+  const ring = $('s4ring');
+  ring.style.transform = `rotate(${t*260}deg) scale(${mix(.7,1,easeOut(clamp(c01(f,15,35))))})`;
+  ring.style.borderStyle = 'dashed';
+  const sq1 = $('s4sq1'), sq2 = $('s4sq2'), sq3 = $('s4sq3');
+  sq1.style.left = `${120 + Math.sin(t*Math.PI*3)*70}px`;
+  sq1.style.top = `${170 + Math.cos(t*Math.PI*2)*50}px`;
+  sq1.style.transform = `rotate(${t*200}deg)`;
+  sq2.style.left = `${740 + Math.cos(t*Math.PI*3)*60}px`;
+  sq2.style.top = `${520 + Math.sin(t*Math.PI*2)*50}px`;
+  sq2.style.transform = `rotate(${-t*180 + 25}deg)`;
+  sq3.style.left = `${150 + Math.cos(t*Math.PI*2.5)*40}px`;
+  sq3.style.top = `${540 + Math.sin(t*Math.PI*3)*40}px`;
+  sq3.style.transform = `rotate(${t*240 + 45}deg)`;
+  show(document.querySelector('.hfTitle'), c01(f, 40, 26), {y:30});
+  show($('s4export'), c01(f, 24, 22), {y:30});
+  const pExp = easeInOut(c01(f, 70, 110));
+  $('s4fill').style.width = `${pExp*100}%`;
+  $('s4pctAcc').textContent = `${Math.round(pExp*100)}%`;
+  const pChip = c01(f, 182, 20);
+  const e = easeBack(clamp(pChip));
+  $('s4chip').style.opacity = clamp(pChip*3);
+  $('s4chip').style.transform = `translateX(-50%) scale(${mix(.55,1,e)})`;
+}
+
+function renderS5(f) {
+  show($('s5head'), c01(f, 0, 24), {y:-30});
+  show($('s5comp'), c01(f, 8, 28), {y:50, scale:.95});
+  show($('s5tl'), c01(f, 18, 30), {y:60, scale:.96});
+  const t = c01(f, 20, 210);
+  const c1 = c01(f, 28, 22);
+  $('clip1').style.opacity = c1;
+  $('clip1').style.transform = `translateX(${80*(1-easeOut(c1))}px)`;
+  const c4 = c01(f, 48, 22);
+  $('clip4').style.opacity = c4;
+  $('clip4').style.transform = `translateX(${80*(1-easeOut(c4))}px)`;
+  const c2 = c01(f, 62, 22);
+  $('clip2').style.opacity = c2;
+  $('clip2').style.transform = `translateX(${-80*(1-easeOut(c2))}px)`;
+  const c3 = c01(f, 82, 22);
+  $('clip3').style.opacity = c3;
+  $('clip3').style.transform = `translateX(${60*(1-easeOut(c3))}px)`;
+  $('playhead').style.right = `${mix(40, 880, easeInOut(t))}px`;
+  $('playhead').style.opacity = c01(f, 26, 14);
+  $('s5time').textContent = `00:${String(Math.floor(t*31)).padStart(2,'0')}:${String(Math.floor((t*31*30)%30)).padStart(2,'0')}`;
+  const wave = $('wave');
+  if (!wave.children.length) { for (let i=0;i<42;i++){ const b=document.createElement('i'); wave.appendChild(b); } }
+  [...wave.children].forEach((b,i) => {
+    const h = 18 + 95*Math.abs(Math.sin(i*0.55 + f*0.18)*Math.cos(i*0.21 + f*0.07));
+    b.style.height = `${h}%`;
+  });
+  $('s5big').style.transform = `scale(${1 + .03*Math.sin(t*Math.PI*4)})`;
+}
+
+function renderS6(f) {
+  const pPoster = c01(f, 0, 26);
+  const poster = $('s6poster');
+  const e = easeOut(pPoster);
+  poster.style.opacity = pPoster;
+  poster.style.transform = `translateY(${60*(1-e)}px) scale(${mix(.94,1,e)})`;
+  const t = c01(f, 10, 180);
+  $('s6sh1').style.transform = `rotate(${t*180}deg) translateY(${Math.sin(t*Math.PI*4)*20}px)`;
+  $('s6sh2').style.transform = `rotate(${-t*140}deg) scale(${1+.2*Math.sin(t*Math.PI*5)})`;
+  $('s6sh3').style.transform = `rotate(${t*220}deg)`;
+  const pT = c01(f, 14, 30);
+  const title = document.querySelector('.pTitle');
+  title.style.transform = `translateY(${50*(1-easeOut(pT))}px)`;
+  title.style.opacity = pT;
+  const pStamp = c01(f, 76, 26);
+  const st = $('s6stamp');
+  const es = easeBack(clamp(pStamp));
+  st.style.opacity = clamp(pStamp*3);
+  st.style.transform = `rotate(-4deg) scale(${mix(.4,1,es)})`;
+}
+
+function renderS7(f) {
+  const p1 = c01(f, 4, 28);
+  const fEl = $('s7follow');
+  const e1 = easeBack(clamp(p1));
+  fEl.style.opacity = clamp(p1*3);
+  fEl.style.transform = `scale(${mix(.6,1,e1)})`;
+  show($('s7btn'), c01(f, 26, 24), {y:40, scale:.9});
+  show($('s7sub'), c01(f, 46, 24), {y:30});
+  show($('s7hash'), c01(f, 62, 24), {y:26});
+  const pulse = 1 + .04*Math.sin((f%48)/48*Math.PI*2);
+  const btn = document.querySelector('.followBtn');
+  btn.style.transform = `scale(${pulse})`;
+}
+
+function render(f) {
+  f = Math.max(0, Math.min(TOTAL-1, Math.round(f)));
+  let activeScene = 's1';
+  for (const s of scenes) {
+    const sc = sceneEls[s.id];
+    const inRange = f >= sc.start && f < sc.end;
+    let opacity = 0;
+    if (inRange) {
+      opacity = clamp((f - sc.start) / 6);
+      activeScene = s.id;
+    } else if (f >= sc.end && f < sc.end + 6 && sc.end < TOTAL) {
+      opacity = 1 - clamp((f - sc.end) / 6);
+    }
+    sc.el.style.opacity = opacity;
+    sc.el.style.pointerEvents = inRange ? 'auto' : 'none';
+  }
+  if (activeScene === 's1') renderS1(f);
+  if (activeScene === 's2') renderS2(f - 120);
+  if (activeScene === 's3') renderS3(f - 270);
+  if (activeScene === 's4') renderS4(f - 450);
+  if (activeScene === 's5') renderS5(f - 690);
+  if (activeScene === 's6') renderS6(f - 930);
+  if (activeScene === 's7') renderS7(f - 1140);
+
+  slider.value = f;
+  const sec = f / FPS;
+  const mm = String(Math.floor(sec/60)).padStart(2,'0');
+  const ss = String(Math.floor(sec%60)).padStart(2,'0');
+  const cs = String(Math.floor((sec%1)*100)).padStart(2,'0');
+  readout.textContent = `frame ${String(f).padStart(4,'0')} / ${TOTAL} · ${mm}:${ss}.${cs}`;
+  document.querySelectorAll('.chip').forEach(c => {
+    const s = scenes.find(x => x.id === c.dataset.scene);
+    const idx = scenes.indexOf(s);
+    const end = idx+1 < scenes.length ? scenes[idx+1].start : TOTAL;
+    c.classList.toggle('active', f >= s.start && f < end);
+  });
+}
+
+let frame = 0, playing = false, speed = 1, lastT = 0, acc = 0;
+function seek(f){ frame = Math.max(0, Math.min(TOTAL-1, Math.round(f))); render(frame); }
+function setPlaying(p){
+  playing = p; playBtn.textContent = p ? '⏸ إيقاف' : '▶ تشغيل';
+  lastT = performance.now(); acc = 0;
+  if (p) requestAnimationFrame(loop);
+}
+function loop(t){
+  if (!playing) return;
+  const dt = Math.min(0.1, (t - lastT)/1000); lastT = t;
+  acc += dt * FPS * speed;
+  if (acc >= 1) {
+    const step = Math.floor(acc); acc -= step;
+    frame += step;
+    if (frame >= TOTAL) { frame = TOTAL-1; render(frame); setPlaying(false); return; }
+    render(frame);
+  }
+  requestAnimationFrame(loop);
+}
+slider.addEventListener('input', e => { setPlaying(false); seek(+e.target.value); });
+playBtn.onclick = () => setPlaying(!playing);
+$('prevBtn').onclick = () => { setPlaying(false); seek(frame-1); };
+$('nextBtn').onclick = () => { setPlaying(false); seek(frame+1); };
+speedBtn.onclick = () => { speed = speed === 1 ? 0.5 : speed === 0.5 ? 0.25 : 1; speedBtn.textContent = `سرعة ${speed}x`; };
+$('prevScene').onclick = () => { setPlaying(false); const i = currentSceneIndex(); seek(scenes[Math.max(0,i-1)].start); };
+$('nextScene').onclick = () => { setPlaying(false); const i = currentSceneIndex(); seek(scenes[Math.min(scenes.length-1,i+1)].start); };
+function currentSceneIndex(){
+  let idx = 0;
+  scenes.forEach((s,i) => { if (frame >= s.start) idx = i; });
+  return idx;
+}
+
+function fit(){
+  const vp = document.getElementById('viewport');
+  const s = Math.min(vp.clientWidth/1080, vp.clientHeight/1920);
+  stage.style.transform = `scale(${s})`;
+  const wrap = document.getElementById('stageWrap');
+  wrap.style.width = `${1080*s}px`;
+  wrap.style.height = `${1920*s}px`;
+}
+window.addEventListener('resize', fit);
+
+document.addEventListener('keydown', e => {
+  if (e.key === ' ') { e.preventDefault(); setPlaying(!playing); }
+  if (e.key === 'ArrowRight') { setPlaying(false); seek(frame-1); }
+  if (e.key === 'ArrowLeft') { setPlaying(false); seek(frame+1); }
+  if (e.key === 'ArrowUp') { e.preventDefault(); setPlaying(false); seek(frame-10); }
+  if (e.key === 'ArrowDown') { e.preventDefault(); setPlaying(false); seek(frame+10); }
+});
+
+const params = new URLSearchParams(location.search);
+if (params.has('frame')) frame = +params.get('frame') || 0;
+
+fit(); render(frame);
+</script>
+</body>
+</html>
