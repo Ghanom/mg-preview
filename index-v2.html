@@ -125,7 +125,7 @@
   /* s6 remotion 2 */
   .turntable{position:absolute;top:450px;left:0;right:0;height:840px;perspective:1500px}
   .ttInner{position:absolute;left:50%;top:300px;width:0;height:0;transform-style:preserve-3d}
-  .ttCard{position:absolute;width:300px;height:400px;margin-left:-150px;margin-top:-200px;border-radius:30px;border:2px solid #2a3d5a;background:linear-gradient(150deg,#142033,#0a101a);box-shadow:0 30px 70px rgba(0,0,0,.5);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:12px;overflow:hidden}
+  .ttCard{position:absolute;width:300px;height:400px;margin-left:-150px;margin-top:-200px;border-radius:30px;border:2px solid #2a3d5a;background:linear-gradient(150deg,#142033,#0a101a);box-shadow:0 30px 70px rgba(0,0,0,.5);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:14px;overflow:hidden}
   .ttCard b{font-size:42px;font-weight:900;color:#fff}
   .ttCard span{font-size:22px;color:#9fb2cb}
   .ttCard .stripe{position:absolute;top:0;left:0;right:0;height:14px}
@@ -473,7 +473,7 @@ function renderS2(f) {
   const pe = easeOut(c01(f,8,28));
   const ed = $('s2editor');
   ed.style.opacity = c01(f,8,18);
-  ed.style.transform = `perspective(1400px) translateY(${80*(1-pe)}px) rotateY(${mix(-38,-12,pe) + Math.sin(f/22)*2}deg) rotateX(${mix(22,7,28)}deg) scale(${mix(.82,1,pe)})`;
+  ed.style.transform = `perspective(1400px) translateY(${80*(1-pe)}px) rotateY(${mix(-38,-12,pe) + Math.sin(f/22)*2}deg) rotateX(${mix(22,7,pe)}deg) scale(${mix(.82,1,pe)})`;
   const pType = easeInOut(c01(f,26,92));
   const target = Math.floor(totalChars * pType);
   if (target !== lastTyped) {
